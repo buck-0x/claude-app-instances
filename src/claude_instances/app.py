@@ -664,31 +664,20 @@ class InstancesApp(App):
                 return f"{name}: {message}; press w to re-arm the watchdog"
             return f"{name}: {message}"
 
-        def answered(yes: bool | None) -> None:
-            if yes:
-                self.status_text = f"quitting {name}..."
-                self._run_action("quit", body)
-
-        self.push_screen(ConfirmScreen(f"Quit {name}? Its watchdog is stopped first."),
-                         answered)
+        self.status_text = f"quitting {name}..."
+        self._run_action("quit", body)
 
     @guarded("quit")
     def _quit_stray(self, pid: int) -> None:
-        """Quit a plain Claude no launcher owns; only ever on the user's confirmation."""
+        """Quit a plain Claude no launcher owns; only ever on the user's keypress."""
         label = f"{STRAY_LABEL}, pid {pid}"
 
         def body() -> str:
             _, message = self.backend.quit_stray(pid)
             return f"{label}: {message}"
 
-        def answered(yes: bool | None) -> None:
-            if yes:
-                self.status_text = f"quitting {label}..."
-                self._run_action("quit", body)
-
-        self.push_screen(ConfirmScreen(
-            f"Quit the {label}? It has no launcher or watchdog; nothing reopens it."),
-            answered)
+        self.status_text = f"quitting {label}..."
+        self._run_action("quit", body)
 
     @guarded("refresh usage")
     def do_refresh_usage(self) -> None:

@@ -348,14 +348,12 @@ async def test_front_denied_shows_help(backend, fake):
         assert AUTOMATION_HELP in pilot.app.status_text
 
 
-async def test_quit_asks_then_quits_off_loop(backend, fake):
+async def test_quit_quits_off_loop_without_asking(backend, fake):
     async with InstancesApp(backend).run_test() as pilot:
         select(pilot, "Claude C")
         await pilot.press("q")
         await pilot.pause()
-        assert isinstance(pilot.app.screen, ConfirmScreen)
-        assert not [c for c in fake.calls if c[0] == "send_quit"]
-        await pilot.press("y")
+        assert not isinstance(pilot.app.screen, ConfirmScreen)
         await finish_workers(pilot)
         assert ("send_quit", 501) in fake.calls
         assert pilot.app.status_text == "Claude C: quit"
@@ -366,7 +364,6 @@ async def test_quit_that_fails_offers_rearm(backend, fake):
     async with InstancesApp(backend).run_test() as pilot:
         select(pilot, "Claude C")
         await pilot.press("q")
-        await pilot.press("y")
         await finish_workers(pilot)
         assert "did not quit" in pilot.app.status_text and "press w" in pilot.app.status_text
 
@@ -409,15 +406,13 @@ async def test_plain_claude_with_no_launcher_gets_its_own_open_row(backend, worl
         assert "● open" in str(row[2])
 
 
-async def test_quit_on_a_plain_claude_row_asks_then_quits_that_pid(backend, world, fake):
+async def test_quit_on_a_plain_claude_row_quits_that_pid_without_asking(backend, world, fake):
     add_plain_claude(world, fake)
     async with InstancesApp(backend).run_test() as pilot:
         select(pilot, app_module.stray_key(540))
         await pilot.press("q")
         await pilot.pause()
-        assert isinstance(pilot.app.screen, ConfirmScreen)
-        assert not [c for c in fake.calls if c[0] in ("send_quit", "signal_pids")]
-        await pilot.press("y")
+        assert not isinstance(pilot.app.screen, ConfirmScreen)
         await finish_workers(pilot)
         assert [c for c in fake.calls if c[0] in ("send_quit", "signal_pids")] == [
             ("send_quit", 540)]
